@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env
+.DS_Store
+# Personal watchlist, runtime state and logs must never be committed
+config.json
+state.json
+debug.log

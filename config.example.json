@@ -1,0 +1,32 @@
+{
+  "daily_report": true,
+  "indicator": {
+    "periods": [5, 10, 20, 60],
+    "rsi_period": 14,
+    "rsi_oversold": 30,
+    "rsi_overbought": 70,
+    "volume_surge": 1.5,
+    "atr_multiplier": 2.0,
+    "margin_stock_threshold": 0.5,
+    "margin_market_bull": 0.3,
+    "margin_market_bear": 0.3
+  },
+  "stocks": [
+    {
+      "code": "000001",
+      "name": "Example Stock A",
+      "market": "sz",
+      "pressure": null,
+      "support": null,
+      "alert_change_pct": 3
+    },
+    {
+      "code": "600000",
+      "name": "Example Stock B",
+      "market": "sh",
+      "pressure": null,
+      "support": null,
+      "alert_change_pct": 3
+    }
+  ]
+}

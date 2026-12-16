@@ -1,0 +1,82 @@
+name: Quant Monitor
+
+on:
+  schedule:
+    # UTC: every 5 minutes, 01:00-07:55 UTC = 09:00-15:55 Beijing time, Mon-Fri.
+    # The program re-checks the trading window internally.
+    - cron: "*/5 1-7 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Force run (ignore trading-window check)"
+        required: false
+        default: true
+        type: boolean
+      send_test:
+        description: "Send a test notification only"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quant-monitor
+  cancel-in-progress: false
+
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Check deployment secrets
+        id: guard
+        env:
+          BARK_KEY: ${{ secrets.BARK_KEY }}
+          CONFIG_JSON: ${{ secrets.QUANT_MONITOR_CONFIG_JSON }}
+          SEND_TEST: ${{ inputs.send_test }}
+        run: |
+          if [ -z "$BARK_KEY" ]; then
+            echo "::notice::BARK_KEY secret is not configured; skipping monitor run. See README deployment section."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          elif [ "$SEND_TEST" != "true" ] && [ -z "$CONFIG_JSON" ] && [ ! -f config.json ]; then
+            echo "::notice::QUANT_MONITOR_CONFIG_JSON secret is not configured; skipping monitor run. See README deployment section."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v6
+        if: steps.guard.outputs.run == 'true'
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Restore monitor state
+        if: steps.guard.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: quant-monitor-state-${{ github.run_id }}
+          restore-keys: |
+            quant-monitor-state-
+
+      - name: Install dependencies
+        if: steps.guard.outputs.run == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Run monitor
+        if: steps.guard.outputs.run == 'true'
+        env:
+          BARK_KEY: ${{ secrets.BARK_KEY }}
+          PUSHPLUS_TOKEN: ${{ secrets.PUSHPLUS_TOKEN }}
+          QUANT_MONITOR_CONFIG_JSON: ${{ secrets.QUANT_MONITOR_CONFIG_JSON }}
+        run: |
+          if [ "${{ inputs.send_test == 'true' }}" = "true" ]; then
+            python monitor.py --test
+          else
+            python monitor.py${{ inputs.force == 'true' && ' --force' || '' }}
+          fi

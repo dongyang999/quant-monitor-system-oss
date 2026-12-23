@@ -57,7 +57,7 @@ jobs:
 
       - name: Restore monitor state
         if: steps.guard.outputs.run == 'true'
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: state.json
           key: quant-monitor-state-${{ github.run_id }}
